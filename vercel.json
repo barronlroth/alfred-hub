@@ -3,8 +3,18 @@
   "headers": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "alfred.barronroth.com" }],
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      "has": [
+        {
+          "type": "host",
+          "value": "alfred.barronroth.com"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -27,6 +37,16 @@
       "source": "/maitre-d",
       "destination": "https://maitred.fun",
       "permanent": true
+    },
+    {
+      "source": "/who-is-that-guy/:path*",
+      "destination": "https://who-is-that-guy.vercel.app/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/who-is-that-guy",
+      "destination": "https://who-is-that-guy.vercel.app/",
+      "permanent": false
     }
   ]
 }

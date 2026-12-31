@@ -5,6 +5,7 @@ T.ColorManagement.enabled = false;
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2;
 const RM = matchMedia('(prefers-reduced-motion:reduce)').matches, SMALL = Math.min(innerWidth, innerHeight) < 600;
+const SPLIT = matchMedia('(orientation:landscape) and (max-width:1000px) and (max-height:700px)'); // must match the split layout in index.html
 const N = (big, small) => SMALL ? small : big;
 const C = { blue: '#2334A6', ink: '#1B1C5A', mustard: '#F5B82E', pink: '#F7A8B5', sky: '#A5D3F2', green: '#2FB98A', tomato: '#FF6243', white: '#ffffff', lilac: '#C9B6FF' };
 const rgb = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -114,13 +115,13 @@ function stage(id, o) {
   };
   const size = () => {
     d = Math.min(devicePixelRatio || 1, 2); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
-    const b = box.getBoundingClientRect(), hd = box.querySelector('.over')?.getBoundingClientRect(), ct = box.querySelector('.ctl')?.getBoundingClientRect();
-    if (w > 900) free = [(hd ? Math.max(hd.right, ct ? ct.right : 0) - b.left : 0) + 10, 20, w - 20, h - 20]; else free = [8, hd ? hd.bottom - b.top : 0, w - 8, ct ? ct.top - b.top : h];
+    const b = cv.getBoundingClientRect(), hd = box.querySelector('.over')?.getBoundingClientRect(), ct = box.querySelector('.ctl')?.getBoundingClientRect();
+    if (SPLIT.matches) free = [14, 14, w - 14, h - 14]; else if (w > 900) free = [(hd ? Math.max(hd.right, ct ? ct.right : 0) - b.left : 0) + 10, 20, w - 20, h - 20]; else free = [8, hd ? hd.bottom - b.top : 0, w - 8, ct ? ct.top - b.top : h];
     if (o.region) free = o.region(w, h, free);
   };
-  new ResizeObserver(size).observe(cv); document.fonts.ready.then(size); size();
+  new ResizeObserver(size).observe(cv); SPLIT.addEventListener('change', size); document.fonts.ready.then(size); size();
   self.render = dt => {
-    if (!built) build(); const b = box.getBoundingClientRect(), enter = clamp(1 - b.top / innerHeight, 0, 1);
+    if (!built) build(); const b = cv.getBoundingClientRect(), enter = clamp(1 - b.top / innerHeight, 0, 1);
     if (!RM) { if (!drag) yaw += (o.spin ?? .04) * dt; yaw += vel; vel *= .93; }
     self.scroll = clamp(-b.top / h, 0, 1); self.yaw = yaw; o.frame(self, dt);
     const [x0, y0, x1, y1] = free, fw = Math.max(80, x1 - x0) / 2, fh = Math.max(80, y1 - y0) / 2, tan = Math.tan(cam.fov / 2 * Math.PI / 180), [rx, ry] = typeof o.fit === 'function' ? o.fit(w > 900 || w > h) : o.fit;
@@ -142,10 +143,10 @@ function stage(id, o) {
 {
   const r = rng(12), stars = [...Array(70)].map(() => { const d = 1.6 + r() * 4.6, a = r() * TAU; return [Math.cos(a) * d, gauss(r) * .28, Math.sin(a) * d]; }); let call = null, calls = 0, wait = 1.4, G, tw;
   const go = s => { call = { s, p: 0 }; calls++; $('tally').textContent = `Stars called: ${calls}. Replies: 0.`; };
-  const dish = s => { const Rr = Math.max(s.w * .8, 560); return { R: Rr, cy: s.h + Rr - N(118, 104), x: s.w * .5, y: s.h - N(118, 104) - 44 }; };
+  const dish = s => { const Rr = Math.max(s.w * .8, 560); return { R: Rr, cy: s.h + Rr - N(118, 104), x: s.w * (SPLIT.matches ? .25 : .5), y: s.h - N(118, 104) - 44 }; };
   const copy = () => { const a = $('c-hero').getBoundingClientRect(), b = document.querySelector('.hero p').getBoundingClientRect(), t = document.querySelector('.hero h1').getBoundingClientRect(); return [Math.max(b.right, b.left + 420) - a.left, b.bottom - a.top, t.bottom - a.top]; };
   stage('c-hero', {
-    c1: '#0b1250', c2: '#3a49d6', fit: b => b ? [6.6, 4.6] : [4.7, 4.7], pitch: .52, yaw: .5, spin: .035, region: (w, h) => w > 900 ? [w * .3, h * .1, w * 1.02, h * .86] : [0, h * .42, w, h * .86],
+    c1: '#0b1250', c2: '#3a49d6', fit: b => b ? [6.6, 4.6] : [4.7, 4.7], pitch: .52, yaw: .5, spin: .035, region: (w, h) => SPLIT.matches ? [0, h * .02, w * .5, h * .8] : w > 900 ? [w * .3, h * .1, w * 1.02, h * .86] : [0, h * .42, w, h * .86],
     build(s) { G = galaxy(N(110000, 38000), 6.2, 4, 1); s.S.add(G); s.S.add(tw = points(70, i => [...stars[i], .2, rgb([C.white, C.mustard, C.sky, C.pink][i % 4]), 1], { body: 's*=1.+.35*sin(time*2.+position.x*9.);' })); },
     frame(s) { s.zoom = RM ? 1 : 1 - s.scroll * .72; },
     over(s, g, dt) {
@@ -156,7 +157,7 @@ function stage(id, o) {
         for (let k = 0; k < 5; k++) { const q = p - k * .055; if (q > 0 && q < 1) { const X = mix(D.x, x, q), Y = mix(D.y, y, q), sz = 24 - 12 * q; g.strokeStyle = `rgba(255,200,80,${1 - k * .17})`; g.lineWidth = 4.5 - 2 * q; g.beginPath(); g.arc(X - Math.cos(a) * sz, Y - Math.sin(a) * sz, sz, a - .65, a + .65); g.stroke(); } } g.restore();
         if (p >= 1) { const e = clamp((call.p - 1) * 2, 0, 1); s.ring(x, y, 12 + e * 10, `rgba(255,255,255,${1 - e * .45})`); s.label('No answer', x, y + 44, C.white, 18); }
         if (call.p > 2.5 && !RM) { call = null; wait = .7; }
-      } else if (!RM && (wait -= dt) < 0) { const [cx, cb] = copy(), ok = stars.filter(q => { const [x, y] = s.project(...q); return x > 50 && x < s.w - 50 && y < D.y - 110 && y > 40 && (y > cb + 30 || x > cx + 60); }); if (ok.length) go(ok[Math.random() * ok.length | 0]); wait = 1; }
+      } else if (!RM && (wait -= dt) < 0) { const [cx, cb] = copy(), ok = stars.filter(q => { const [x, y] = s.project(...q); return x > 50 && x < s.w - 50 && y < D.y - 90 && y > 40 && (SPLIT.matches ? x < s.w * .5 - 60 : y > cb + 30 || x > cx + 60); }); if (ok.length) go(ok[Math.random() * ok.length | 0]); wait = 1; }
       const gr = g.createRadialGradient(D.x, D.cy, D.R - 4, D.x, D.cy, D.R + 70); gr.addColorStop(0, 'rgba(255,196,80,.5)'); gr.addColorStop(1, 'rgba(255,196,80,0)'); g.fillStyle = gr; g.beginPath(); g.arc(D.x, D.cy, D.R + 70, 0, TAU); g.fill();
       g.fillStyle = C.mustard; g.beginPath(); g.arc(D.x, D.cy, D.R, 0, TAU); g.fill();
       g.strokeStyle = C.white; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(D.x - 17, D.y + 48); g.lineTo(D.x, D.y + 14); g.lineTo(D.x + 17, D.y + 48); g.stroke();
